@@ -1,58 +1,52 @@
 import {
+  Body,
   Controller,
   Get,
-  Post as HttpPost,
-  Body,
   Param,
+  Post,
   Patch,
   Delete,
-  Query,
-  ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
+import { CreatePostDto, UpdatePostDto } from './dto/post.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 
 @Controller('posts')
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
-  @HttpPost()
-  create(
-    @Body('title') title: string,
-    @Body('content') content: string,
-    @Body('categoryId') categoryId: number,
-    @Body('published') published: boolean,
-  ) {
-    return this.postsService.create(title, content, categoryId, published);
-  }
-
   @Get()
-  findAll(
-    @Query('published') published?: string,
-    @Query('categoryId') categoryId?: string,
-  ) {
-    return this.postsService.findAll(
-      published !== undefined ? published === 'true' : undefined,
-      categoryId ? parseInt(categoryId) : undefined,
-    );
+  findAll() {
+    return this.postsService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.postsService.findOne(id);
+  findOne(@Param('id') id: number) {
+    return this.postsService.findOne(+id);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post()
+  create(@Body() dto: CreatePostDto, @CurrentUser() user: User) {
+    return this.postsService.create(dto, user);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body('title') title?: string,
-    @Body('content') content?: string,
-    @Body('published') published?: boolean,
+    @Param('id') id: number,
+    @Body() dto: UpdatePostDto,
+    @CurrentUser() user: User,
   ) {
-    return this.postsService.update(id, title, content, published);
+    return this.postsService.update(+id, dto, user);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.postsService.remove(id);
+  remove(@Param('id') id: number, @CurrentUser() user: User) {
+    return this.postsService.remove(+id, user);
   }
 }
